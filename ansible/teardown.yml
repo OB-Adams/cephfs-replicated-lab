@@ -9,9 +9,19 @@
         that: confirm_teardown | default('') == lab_fs_name
         fail_msg: "This destroys the Ceph cluster and zaps the data disks. Re-run with -e confirm_teardown={{ lab_fs_name }}"
         quiet: true
+      tags: [always]
 
+# Repeat the guard on each destructive target play. A --limit that excludes localhost
+# skips the first play; these target-side guards prevent teardown from proceeding anyway.
 - name: Client
   hosts: ceph_clients
+  pre_tasks:
+    - name: Require explicit teardown confirmation on the target play
+      ansible.builtin.assert:
+        that: confirm_teardown | default('') == lab_fs_name
+        fail_msg: "Refusing teardown: pass -e confirm_teardown={{ lab_fs_name }} to confirm Ceph cluster and OSD destruction."
+        quiet: true
+      tags: [always]
   gather_facts: false
   tasks:
     - name: Unmount and remove the client's key and configuration
@@ -21,6 +31,13 @@
 
 - name: Dashboard port
   hosts: ceph_servers[0]
+  pre_tasks:
+    - name: Require explicit teardown confirmation on the target play
+      ansible.builtin.assert:
+        that: confirm_teardown | default('') == lab_fs_name
+        fail_msg: "Refusing teardown: pass -e confirm_teardown={{ lab_fs_name }} to confirm Ceph cluster and OSD destruction."
+        quiet: true
+      tags: [always]
   gather_facts: false
   tasks:
     - name: Close the Dashboard's port
@@ -30,6 +47,13 @@
 
 - name: Cluster
   hosts: ceph_servers:ceph_monitoring
+  pre_tasks:
+    - name: Require explicit teardown confirmation on the target play
+      ansible.builtin.assert:
+        that: confirm_teardown | default('') == lab_fs_name
+        fail_msg: "Refusing teardown: pass -e confirm_teardown={{ lab_fs_name }} to confirm Ceph cluster and OSD destruction."
+        quiet: true
+      tags: [always]
   gather_facts: false
   tasks:
     - name: Remove every daemon and the cluster's data, and zap the OSDs
@@ -39,6 +63,13 @@
 
 - name: Data disks
   hosts: ceph_servers
+  pre_tasks:
+    - name: Require explicit teardown confirmation on the target play
+      ansible.builtin.assert:
+        that: confirm_teardown | default('') == lab_fs_name
+        fail_msg: "Refusing teardown: pass -e confirm_teardown={{ lab_fs_name }} to confirm Ceph cluster and OSD destruction."
+        quiet: true
+      tags: [always]
   gather_facts: false
   tasks:
     - name: Check the data disks are empty
@@ -48,6 +79,13 @@
 
 - name: Packages
   hosts: ceph
+  pre_tasks:
+    - name: Require explicit teardown confirmation on the target play
+      ansible.builtin.assert:
+        that: confirm_teardown | default('') == lab_fs_name
+        fail_msg: "Refusing teardown: pass -e confirm_teardown={{ lab_fs_name }} to confirm Ceph cluster and OSD destruction."
+        quiet: true
+      tags: [always]
   gather_facts: false
   tasks:
     - name: Remove the Ceph packages and repository
